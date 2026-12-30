@@ -29,10 +29,10 @@ README.md
 | Python | `>=3.14` | Language |
 | Poetry | `2.2` | Dependency management (PEP 621) |
 | logenrich | `>=1.0.1,<2.0.0` | Logging |
-| env-dir-bootstrap | `>=1.0.0,<2.0.0` | Config directory bootstrapping |
-| Black | `>=26.5.1,<27.0.0` | Code formatting |
-| Pylint | `>=4.0.5,<5.0.0` | Linting |
-| Pytest | `>=9.0.3,<10.0.0` | Testing |
+| env-dir-bootstrap | `>=1.1.0,<2.0.0` | Config directory bootstrapping |
+| Black | `>=26.12.0,<27.0.0` | Code formatting |
+| Pylint | `>=4.2.1,<5.0.0` | Linting |
+| Pytest | `>=9.2.0,<10.0.0` | Testing |
 | Pytest-Cov | `>=7.1.0,<8.0.0` | Test coverage |
 
 ## Rules for AI Agents
