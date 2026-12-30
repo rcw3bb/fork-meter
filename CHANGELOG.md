@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.1 - 2026-12-31
+
+### Changed
+
+- Raised the minimum versions of the runtime dependencies to the latest releases:
+  `tree-sitter` 0.27.0, `tree-sitter-gosu` 0.3.1, `tree-sitter-c-sharp` 0.25.1,
+  `tree-sitter-kotlin` 1.2.0, `tree-sitter-scala` 0.26.15, `click` 8.5.1, `braincraft` 1.3.2,
+  `jinja2` 3.1.6, and `env-dir-bootstrap` 1.1.0.
+- Raised the minimum versions of the development dependencies: `black` 26.12.0, `pylint` 4.2.1,
+  and `pytest` 9.2.0.
+- Updated the GitHub workflows to `actions/checkout@v7` and `actions/setup-python@v7`.
+
 ## 1.2.0 - 2026-09-12
 
 ### Added
