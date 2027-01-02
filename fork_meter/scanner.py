@@ -7,6 +7,7 @@ File-system scanner that discovers source files for complexity analysis.
 
 import fnmatch
 import logging
+from collections.abc import Iterator
 from pathlib import Path
 
 from braincraft import IgnoreFile
@@ -80,49 +81,59 @@ def scan(
         path = path.resolve()
         _logger.debug("Scanning: %s", path)
         if path.is_file():
-            if path in seen or _matches_any(path, exclude_patterns):
+            language = _language_of(path)
+            if language is None or path in seen:
+                continue
+            if _is_skipped(path, exclude_patterns, ignore_file):
                 continue
             seen.add(path)
-            if ignore_file is not None and ignore_file.is_ignored(path):
-                _logger.debug("Ignored (ignore file): %s", path)
-                continue
-            if language := EXTENSION_TO_LANGUAGE.get(path.suffix.lower()):
-                results.append((path, language))
+            results.append((path, language))
         elif path.is_dir():
-            for entry in _walk(path, exclude_patterns, ignore_file):
+            for entry, language in _walk(path, exclude_patterns, ignore_file):
                 if entry not in seen:
                     seen.add(entry)
-                    if language := EXTENSION_TO_LANGUAGE.get(entry.suffix.lower()):
-                        results.append((entry, language))
+                    results.append((entry, language))
 
     _logger.debug("Found %d source files across %d path(s)", len(results), len(paths))
     return results
+
+
+def _language_of(path: Path) -> str | None:
+    """Return the language of *path*, or ``None`` when its type is not supported."""
+    return EXTENSION_TO_LANGUAGE.get(path.suffix.lower())
+
+
+def _is_skipped(
+    path: Path,
+    exclude_patterns: tuple[str, ...],
+    ignore_file: IgnoreFile | None,
+) -> bool:
+    """Return ``True`` if an exclude pattern or the ignore file rejects *path*."""
+    if _matches_any(path, exclude_patterns):
+        return True
+    if ignore_file is not None and ignore_file.is_ignored(path):
+        _logger.debug("Ignored (ignore file): %s", path)
+        return True
+    return False
 
 
 def _walk(
     root: Path,
     exclude_patterns: tuple[str, ...],
     ignore_file: IgnoreFile | None,
-):
-    """Yield source file paths, skipping excluded directories and glob-matched files."""
+) -> Iterator[tuple[Path, str]]:
+    """Yield supported files under *root*, skipping excluded directories and files."""
     try:
         for child in sorted(root.iterdir()):
             if child.is_dir():
                 if child.name in _DEFAULT_EXCLUDE_DIRS:
                     continue
-                if _matches_any(child, exclude_patterns):
-                    continue
-                if ignore_file is not None and ignore_file.is_ignored(child):
-                    _logger.debug("Ignored (ignore file): %s", child)
-                    continue
-                yield from _walk(child, exclude_patterns, ignore_file)
+                if not _is_skipped(child, exclude_patterns, ignore_file):
+                    yield from _walk(child, exclude_patterns, ignore_file)
             elif child.is_file():
-                if _matches_any(child, exclude_patterns):
-                    continue
-                if ignore_file is not None and ignore_file.is_ignored(child):
-                    _logger.debug("Ignored (ignore file): %s", child)
-                    continue
-                yield child
+                language = _language_of(child)
+                if language and not _is_skipped(child, exclude_patterns, ignore_file):
+                    yield child, language
     except PermissionError as exc:
         _logger.warning("Permission denied reading %s: %s", root, exc)
 

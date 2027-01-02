@@ -29,8 +29,8 @@ findings, then add one over-threshold function and see only that function report
 **Acceptance Scenarios**:
 
 1. **Given** a codebase with findings, **When** the user runs with `--write-baseline FILE`, **Then**
-   a JSON baseline file records the count and complexity of findings for each function (file, class
-   and name), and the exit status is non-zero.
+   a JSON baseline file records each finding's function (file, class and name) and complexity, and
+   the exit status is non-zero.
 2. **Given** a baseline and unchanged code, **When** the user runs with `--baseline FILE`, **Then**
    no findings are reported and the exit status is zero.
 3. **Given** a baseline, **When** a new over-threshold function is added and the user runs with
@@ -133,8 +133,8 @@ supported ones are read and counted.
 **Baseline**
 
 - **FR-004**: `--write-baseline FILE` MUST require a file path and write a JSON baseline recording,
-  for each function identity (file, class and name), the number of findings and the complexity of
-  each.
+  for each finding, its function identity (file, class and name) and complexity, one entry per
+  finding.
 - **FR-005**: A run with `--write-baseline` MUST still produce the requested reports.
 - **FR-006**: `--baseline FILE` MUST accept a file produced by `--write-baseline` and report only the
   findings that the baseline does not cover.
@@ -198,8 +198,8 @@ supported ones are read and counted.
 
 - **Finding**: a function above the threshold, with its file, class (if any), name, location and
   complexity.
-- **Baseline**: the accepted findings at a point in time: per function identity, their count and
-  complexity values.
+- **Baseline**: the accepted findings at a point in time: per function identity, their complexity
+  values.
 - **Report**: the results of one run, including whether and how a baseline was applied.
 
 ## Success Criteria *(mandatory)*

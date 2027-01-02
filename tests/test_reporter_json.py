@@ -3,8 +3,10 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from fork_meter.analyzer import AnalysisResult
-from fork_meter.models import ComplexityResult
+from fork_meter.models import BaselineOutcome, ComplexityResult
 from fork_meter.reporter import json_reporter
 
 
@@ -66,6 +68,31 @@ def test_write_empty_results(tmp_path):
     data = json.loads(out.read_text())
     assert data["summary"]["above_threshold"] == 0
     assert data["results"] == []
+
+
+@pytest.mark.parametrize(
+    ("outcome", "expected", "above"),
+    [
+        (None, {"applied": False, "file": None, "suppressed": 0, "reported": 1}, 1),
+        (
+            BaselineOutcome("base.json", 12),
+            {"applied": True, "file": "base.json", "suppressed": 12, "reported": 1},
+            13,
+        ),
+    ],
+)
+def test_write_baseline_object(
+    tmp_path: Path, outcome: BaselineOutcome | None, expected: dict, above: int
+) -> None:
+    """The report states whether a baseline was applied and what it hid."""
+    out = tmp_path / "r.json"
+    analysis = AnalysisResult(1, 20, [_result()], baseline=outcome)
+
+    json_reporter.write(analysis, ["src/"], 5, out)
+
+    data = json.loads(out.read_text())
+    assert data["baseline"] == expected
+    assert data["summary"]["above_threshold"] == above
 
 
 def test_write_returns_resolved_path(tmp_path):

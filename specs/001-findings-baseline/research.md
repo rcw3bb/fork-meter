@@ -22,13 +22,12 @@ No `NEEDS CLARIFICATION` items remained after reading the code. These are the de
 
 ## 3. Baseline file format
 
-- **Decision**: JSON with a `format` marker, `format_version`, and one sorted entry per identity
-  holding `count` and `complexities`. No timestamp or tool version.
+- **Decision**: JSON with a `format` marker, `format_version`, and one sorted entry per finding
+  holding its identity and `complexity`. No timestamp or tool version.
 - **Rationale**: The marker rejects ordinary reports; stable ordering gives small version-control
-  diffs. `count` records what the request asked for and must equal the number of complexities, which
-  stay authoritative.
-- **Alternatives**: Reusing the report format (path is absolute, no identity grouping); omitting
-  `count` (readers would have to count values).
+  diffs. Nothing derivable is stored: the count for an identity is its number of entries.
+- **Alternatives**: Reusing the report format (path is absolute, no relative identity); one entry per
+  identity with `count` and `complexities` (`count` repeats the list length and is usually 1).
 
 ## 4. Safe writing
 

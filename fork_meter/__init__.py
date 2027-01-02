@@ -8,10 +8,21 @@ decision points and branching paths in source code.
 :since: 1.0.0
 """
 
+from importlib.metadata import PackageNotFoundError, version
+
 from env_dir_bootstrap import EnvDirBootstrap
 from logenrich import setup_logger
 
-__version__ = "1.2.1"
+
+def _read_version() -> str:
+    """Return the installed package version, or ``unknown`` without package metadata."""
+    try:
+        return version("fork-meter")
+    except PackageNotFoundError:
+        return "unknown"
+
+
+__version__ = _read_version()
 
 _bootstrapper = EnvDirBootstrap(
     env_var="FORK_METER_CONFIG_DIR",

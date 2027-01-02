@@ -1,5 +1,7 @@
 """Tests for fork_meter.scanner."""
 
+from pathlib import Path
+
 from braincraft import IgnoreFile
 
 from fork_meter.scanner import EXTENSION_TO_LANGUAGE, _DEFAULT_EXCLUDE_DIRS, scan
@@ -77,6 +79,36 @@ def test_scan_finds_python_file(tmp_path):
     (tmp_path / "foo.py").write_text("x = 1")
     result = scan((tmp_path,))
     assert any(p.name == "foo.py" and lang == "Python" for p, lang in result)
+
+
+def test_unsupported_files_never_reach_the_ignore_file(tmp_path: Path) -> None:
+    """Unsupported files are dropped before the ignore file is consulted."""
+
+    class _Recorder:  # pylint: disable=too-few-public-methods
+        """Ignore file stand-in that records what it is asked about."""
+
+        def __init__(self) -> None:
+            """Start with nothing recorded."""
+            self.checked: list[str] = []
+
+        def is_ignored(self, path: Path) -> bool:
+            """Record *path* and ignore nothing."""
+            self.checked.append(path.name)
+            return False
+
+    (tmp_path / "sub" / "deeper").mkdir(parents=True)
+    (tmp_path / "sub" / "walked.py").write_text("x = 1")
+    (tmp_path / "sub" / "walked.txt").write_text("x")
+    (tmp_path / "named.py").write_text("x = 1")
+    (tmp_path / "named.txt").write_text("x")
+    recorder = _Recorder()
+
+    scan(
+        (tmp_path / "named.py", tmp_path / "named.txt", tmp_path / "sub"),
+        ignore_file=recorder,
+    )
+
+    assert sorted(recorder.checked) == ["deeper", "named.py", "walked.py"]
 
 
 def test_scan_ignores_unsupported_extension(tmp_path):

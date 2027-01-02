@@ -50,6 +50,11 @@ _TEMPLATE = """\
     }
     .card .value { font-size: 2rem; font-weight: 700; color: var(--accent); }
     .empty { color: var(--green); margin-top: 2rem; }
+    .status {
+      color: var(--subtext); background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.6rem 1rem; margin-bottom: 0.75rem;
+    }
+    .status.applied { color: var(--text); border: 2px solid var(--accent); font-weight: 600; }
     table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
     thead { background: var(--overlay); }
     th {
@@ -77,6 +82,12 @@ _TEMPLATE = """\
 </head>
 <body>
   <h1>fork-meter</h1>
+  {% if baseline %}
+  <p class="status applied">Baseline applied: <strong>{{ baseline.file }}</strong>
+    &middot; {{ baseline.suppressed }} hidden, {{ results | length }} reported</p>
+  {% else %}
+  <p class="status">No baseline applied</p>
+  {% endif %}
   <p class="meta">
     Generated {{ generated_at }}&nbsp;&middot;&nbsp;
     fork-meter v{{ version }}&nbsp;&middot;&nbsp;
@@ -93,8 +104,18 @@ _TEMPLATE = """\
     </div>
     <div class="card">
       <div class="label">Above Threshold</div>
+      <div class="value">{{ above_threshold }}</div>
+    </div>
+    {% if baseline %}
+    <div class="card">
+      <div class="label">Hidden by Baseline</div>
+      <div class="value">{{ baseline.suppressed }}</div>
+    </div>
+    <div class="card">
+      <div class="label">Reported</div>
       <div class="value">{{ results | length }}</div>
     </div>
+    {% endif %}
   </div>
   {% if results %}
   <table id="tbl">
@@ -125,7 +146,7 @@ _TEMPLATE = """\
     </tbody>
   </table>
   {% else %}
-  <p class="empty">&#10003; No functions exceed the complexity threshold of {{ max_threshold }}.</p>
+  <p class="empty">&#10003; {% if baseline %}No findings exceed the baseline.{% else %}No functions exceed the complexity threshold of {{ max_threshold }}.{% endif %}</p>
   {% endif %}
   <script>
     (function () {
@@ -175,8 +196,11 @@ def write(result: AnalysisResult, max_threshold: int, output_path: Path) -> Path
         files_scanned=result.files_scanned,
         functions_analyzed=result.functions_analyzed,
         results=result.results,
+        baseline=result.baseline,
+        above_threshold=result.above_threshold,
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(html, encoding="utf-8")
+    # Paths with unpaired surrogates cannot be encoded as UTF-8, so escape them.
+    output_path.write_text(html, encoding="utf-8", errors="backslashreplace")
     _logger.info("HTML report written to %s", output_path)
     return output_path.resolve()

@@ -25,7 +25,7 @@ function fm { poetry -P $repo run fork-meter @args; "exit=$LASTEXITCODE" }
 | # | Step | Expected |
 |---|------|----------|
 | 1 | `fm src` | Banner, JSON report only, `max_threshold` 5, exit 1 |
-| 2 | `fm src --write-baseline baseline.json` | Baseline lists `src/a.py` / `old` with `[7]`, exit 1 |
+| 2 | `fm src --write-baseline baseline.json` | Baseline lists `src/a.py` / `old` with complexity 7, exit 1 |
 | 3 | `fm src --baseline baseline.json` | `results` empty, `suppressed` 1, exit 0 |
 | 4 | Add a function (below), then step 3 | Only `new` reported, exit 1 |
 | 5 | Make `old` more complex (below), then step 3 | `old` reported with complexity 8, exit 1 |

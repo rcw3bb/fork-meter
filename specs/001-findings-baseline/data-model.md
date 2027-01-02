@@ -19,7 +19,8 @@ Several findings may share one identity (overloads, same-named nested functions)
 A mapping from function identity to a non-empty list of complexity values. The count for an identity
 is the length of its list. It may be empty when there are no findings.
 
-Serialized form: [contracts/baseline-file.md](contracts/baseline-file.md).
+Serialized form: [contracts/baseline-file.md](contracts/baseline-file.md). The file holds one entry per
+finding (identity and one complexity), so an identity with several findings is repeated.
 
 ## BaselineOutcome (new, in `models.py`)
 

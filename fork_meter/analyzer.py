@@ -12,13 +12,19 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from braincraft import IgnoreFile
-from tree_sitter import Language, Node, Query, QueryCursor
+from tree_sitter import Language, Node, Query, QueryCursor, Tree
 
 from . import parser as _parser
 from . import scanner as _scanner
-from .models import ComplexityResult
+from .models import BaselineOutcome, ComplexityResult
 
 _logger = logging.getLogger(__name__)
+
+DEFAULT_MAX_THRESHOLD = 5
+
+type ParseSource = Callable[[bytes, str], Tree | None]
+type GetLanguage = Callable[[str], Language | None]
+type ScanPaths = Callable[..., list[tuple[Path, str]]]
 
 # Per-language S-expression queries selecting named functions, methods, and constructors.
 _FRAGMENT_QUERIES: dict[str, str] = {
@@ -258,12 +264,20 @@ class AnalysisResult:
 
     :param files_scanned: Number of source files processed.
     :param functions_analyzed: Total named code blocks measured before threshold filtering.
-    :param results: Complexity results with ``complexity > max_threshold``.
+    :param results: Reported complexity results with ``complexity > max_threshold``.
+    :param baseline: Effect of the applied baseline, or ``None`` when none was applied.
     """
 
     files_scanned: int
     functions_analyzed: int
     results: list[ComplexityResult] = field(default_factory=list)
+    baseline: BaselineOutcome | None = None
+
+    @property
+    def above_threshold(self) -> int:
+        """Return the number of findings, including those hidden by a baseline."""
+        suppressed = self.baseline.suppressed if self.baseline else 0
+        return len(self.results) + suppressed
 
 
 def _get_name_c_family(node: Node) -> str | None:
@@ -353,7 +367,9 @@ def _resolve_fragment_type(node: Node, language: str, parent_class: str | None) 
 def _count_decisions(
     node: Node, decision_nodes: frozenset[str], stop_types: frozenset[str]
 ) -> int:
-    """Recursively count decision-point nodes under *node*, pruning at *stop_types*.
+    """Count decision-point nodes under *node*, pruning at *stop_types*.
+
+    Uses an explicit stack because long expressions nest deeper than the recursion limit.
 
     :param node: AST node to walk (typically the function/method root).
     :param decision_nodes: Node type names that each add one to the complexity count.
@@ -361,12 +377,14 @@ def _count_decisions(
     :returns: Total decision points found within *node*'s subtree.
     """
     count = 0
-    for child in node.children:
-        if child.type in stop_types:
-            continue
-        if child.type in decision_nodes:
-            count += 1
-        count += _count_decisions(child, decision_nodes, stop_types)
+    pending = [node]
+    while pending:
+        for child in pending.pop().children:
+            if child.type in stop_types:
+                continue
+            if child.type in decision_nodes:
+                count += 1
+            pending.append(child)
     return count
 
 
@@ -379,9 +397,11 @@ def _compile_query(lang: Language, pattern: str, language_name: str) -> Query | 
         return None
 
 
-def _capture_fragments(tree, language: str) -> list[Node]:
+def _capture_fragments(
+    tree: Tree, language: str, get_language: GetLanguage
+) -> list[Node]:
     """Run the fragment query for *language* against *tree* and return matched nodes."""
-    lang_obj = _parser.get_language(language)
+    lang_obj = get_language(language)
     if lang_obj is None:
         return []
     query_str = _FRAGMENT_QUERIES.get(language)
@@ -405,9 +425,10 @@ def _build_result(
 ) -> ComplexityResult | None:
     """Return a :class:`~fork_meter.models.ComplexityResult` for *node*, or ``None`` if anonymous."""
     name = _get_name(node, language)
-    if name is None:
+    # Broken source can yield an empty name, which is as good as none.
+    if not name:
         return None
-    parent_class = _get_parent_class(node, language)
+    parent_class = _get_parent_class(node, language) or None
     fragment_type = _resolve_fragment_type(node, language, parent_class)
     decision_nodes = _DECISION_NODES.get(language, frozenset())
     stop_types = _NESTED_STOP_TYPES.get(language, frozenset())
@@ -424,11 +445,18 @@ def _build_result(
     )
 
 
-def analyze_file(file_path: Path, language: str) -> list[ComplexityResult]:
+def analyze_file(
+    file_path: Path,
+    language: str,
+    parse: ParseSource = _parser.parse,
+    get_language: GetLanguage = _parser.get_language,
+) -> list[ComplexityResult]:
     """Parse *file_path* and return a complexity result for each named code block.
 
     :param file_path: Path to a source file.
     :param language: Language name matching :data:`fork_meter.scanner.EXTENSION_TO_LANGUAGE`.
+    :param parse: Function that turns source bytes into a syntax tree.
+    :param get_language: Function that returns the grammar for a language name.
     :returns: Unsorted list of :class:`~fork_meter.models.ComplexityResult` objects.
     """
     try:
@@ -437,12 +465,12 @@ def analyze_file(file_path: Path, language: str) -> list[ComplexityResult]:
         _logger.warning("Cannot read %s: %s", file_path, exc)
         return []
 
-    tree = _parser.parse(source_bytes, language)
+    tree = parse(source_bytes, language)
     if tree is None:
         return []
 
     # Keep `tree` alive for the duration of node traversal; nodes reference its C memory.
-    fragment_nodes = _capture_fragments(tree, language)
+    fragment_nodes = _capture_fragments(tree, language, get_language)
     newline_offsets = [i for i, b in enumerate(source_bytes) if b == ord(b"\n")]
 
     results: list[ComplexityResult] = []
@@ -455,12 +483,15 @@ def analyze_file(file_path: Path, language: str) -> list[ComplexityResult]:
     return results
 
 
-def analyze(
+def analyze(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     paths: tuple[Path, ...],
     exclude_patterns: tuple[str, ...] = (),
-    max_threshold: int = 10,
+    max_threshold: int = DEFAULT_MAX_THRESHOLD,
     ignore_file: IgnoreFile | None = None,
     on_progress: Callable[[int, int], None] | None = None,
+    scan: ScanPaths = _scanner.scan,
+    parse: ParseSource = _parser.parse,
+    get_language: GetLanguage = _parser.get_language,
 ) -> AnalysisResult:
     """Scan *paths*, compute cyclomatic complexity, and filter results by threshold.
 
@@ -470,13 +501,16 @@ def analyze(
     :param ignore_file: Optional gitignore-style filter; matched paths are skipped.
     :param on_progress: Optional callback invoked as ``on_progress(done, total)`` after
         each file is analyzed.
+    :param scan: Function that discovers the ``(path, language)`` pairs to analyze.
+    :param parse: Function that turns source bytes into a syntax tree.
+    :param get_language: Function that returns the grammar for a language name.
     :returns: :class:`AnalysisResult` with summary counts and filtered results.
     """
-    files = _scanner.scan(paths, exclude_patterns, ignore_file=ignore_file)
+    files = scan(paths, exclude_patterns, ignore_file=ignore_file)
     total = len(files)
     all_results: list[ComplexityResult] = []
     for done, (file_path, language) in enumerate(files, start=1):
-        all_results.extend(analyze_file(file_path, language))
+        all_results.extend(analyze_file(file_path, language, parse, get_language))
         if on_progress is not None:
             on_progress(done, total)
 
