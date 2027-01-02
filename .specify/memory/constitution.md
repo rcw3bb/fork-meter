@@ -1,15 +1,11 @@
 <!--
 Sync Impact Report
-Version change: none (unfilled template) → 1.0.0
-Modified principles: none (first adoption)
-Added principles:
-  I. Don't Repeat Yourself (DRY)
-  II. SOLID Design
-  III. Composition Over Inheritance
-  IV. Dependency Injection
-  V. Defensive Programming
-  VI. Secured Observability Logs
-Added sections: Technical Constraints; Development Workflow and Quality Gates; Governance
+Version change: 1.0.0 → 1.0.1
+Modified principles: VI. Secured Observability Logs (title unchanged)
+  "Sensitive details, including whole payloads, MUST be logged at trace level."
+  → "Sensitive details, including whole payloads, MUST NOT be logged above trace level."
+Rationale: the old wording could be read as requiring payloads to be logged.
+Added sections: none
 Removed sections: none
 Follow-up TODOs: none
 -->
@@ -84,7 +80,7 @@ failures, and unexpected component behaviour.
 
 - Sensitive information MUST NOT be logged at the info level.
 - Sensitive information MAY be logged only at debug or trace level.
-- Sensitive details, including whole payloads, MUST be logged at trace level.
+- Sensitive details, including whole payloads, MUST NOT be logged above trace level.
 - Logging MUST minimize sensitive data, redact secrets and personally identifiable
   information where possible, and follow the project's retention and access policies.
 
@@ -124,4 +120,4 @@ information exposure while preserving diagnostics at the appropriate level.
   MUST verify them. An exception that a principle permits only with justification MUST be
   recorded in the feature plan.
 
-**Version**: 1.0.0 | **Ratified**: 2027-01-02 | **Last Amended**: 2027-01-02
+**Version**: 1.0.1 | **Ratified**: 2027-01-02 | **Last Amended**: 2027-01-02
