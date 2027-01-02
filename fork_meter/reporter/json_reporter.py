@@ -30,15 +30,22 @@ def write(
     :param output_path: Destination ``.json`` file path.
     :returns: Resolved path of the written file.
     """
+    baseline = result.baseline
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "version": __version__,
         "scan_paths": scan_paths,
         "max_threshold": max_threshold,
+        "baseline": {
+            "applied": baseline is not None,
+            "file": baseline.file if baseline else None,
+            "suppressed": baseline.suppressed if baseline else 0,
+            "reported": len(result.results),
+        },
         "summary": {
             "files_scanned": result.files_scanned,
             "functions_analyzed": result.functions_analyzed,
-            "above_threshold": len(result.results),
+            "above_threshold": result.above_threshold,
         },
         "results": [
             {

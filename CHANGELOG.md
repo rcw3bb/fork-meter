@@ -1,5 +1,38 @@
 # Changelog
 
+## 2.0.0 - 2027-01-02
+
+### Added
+
+- `--write-baseline FILE` records the current findings in a JSON baseline file, with one entry per
+  finding holding its `file`, `class`, `name` and `complexity`.
+- `--baseline FILE` reports, and fails on, only the findings that the baseline does not cover.
+- JSON reports have a new `baseline` object, and HTML reports show whether a baseline was applied.
+  With a baseline, `above_threshold` still counts every finding.
+- A version banner is shown at the start of each analysis run.
+
+### Changed
+
+- **Breaking:** the default of `--max` is now `5` (was `10`).
+- **Breaking:** the default of `--format` is now `json` (was `both`).
+- **Breaking:** invalid values are now rejected with exit status `2` before analysis: a negative
+  `--max`, an empty `--output-dir` or `--exclude`, an `--output-dir` that is a file, an `--output`
+  that is not a plain file name, and a `--target-list` file that is not UTF-8, has no entries or
+  names a missing path.
+- A report that cannot be written now ends with exit status `2` instead of a traceback.
+- A `--target-list` file may start with a byte-order mark.
+- Unsupported files are dropped before exclude and ignore patterns are applied.
+
+### Fixed
+
+- The HTML report no longer crashes, emptying the previous report, on a file name that cannot be
+  encoded as UTF-8; the name is escaped instead.
+- A function whose name cannot be read from broken source is now treated as anonymous and not
+  reported.
+- A very long expression, such as thousands of concatenated strings, no longer crashes the run.
+- The summary shows written paths as they are, even when they contain square brackets, and no longer
+  breaks long paths across lines.
+
 ## 1.2.1 - 2026-12-31
 
 ### Changed

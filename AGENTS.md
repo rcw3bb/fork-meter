@@ -48,7 +48,7 @@ README.md
 - **Naming**: `snake_case` for methods/variables, `PascalCase` for classes, `UPPER_CASE` for constants.
 - **Type hints**: required on all method arguments and return types.
 - **Docstrings**: required on all modules, classes, and methods.
-- **Author/since**: every module must have `:author: Ron Webb` and `:since: 1.0.0` in its docstring.
+- **Author/since**: every module must have `:author: Ron Webb` and `:since:` in its docstring, set to the project version that introduced it.
 - **Imports**: use relative imports within the package.
 - **Comments**: only where code is not self-explanatory; keep them to one short line.
 - `typing` module deprecated types are forbidden — use `collections.abc` instead.

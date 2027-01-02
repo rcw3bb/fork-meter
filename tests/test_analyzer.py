@@ -1,6 +1,54 @@
 """Tests for fork_meter.analyzer."""
 
+from pathlib import Path
+
+import pytest
+
 from fork_meter.analyzer import AnalysisResult, analyze, analyze_file
+
+_TERMS = 2000
+
+
+@pytest.mark.parametrize(
+    ("file_name", "language", "source", "complexity"),
+    [
+        (
+            "a.py",
+            "Python",
+            "def f():\n    return " + " + ".join(["1"] * _TERMS) + "\n",
+            1,
+        ),
+        (
+            "A.java",
+            "Java",
+            'class A { String f() { return "x"' + ' + "x"' * _TERMS + "; } }",
+            1,
+        ),
+        (
+            "a.js",
+            "JavaScript",
+            "function f() { return 'x'" + " + 'x'" * _TERMS + "; }",
+            1,
+        ),
+        (
+            "b.py",
+            "Python",
+            "def f(a):\n    return " + "1 if a else " * _TERMS + "0\n",
+            _TERMS + 1,
+        ),
+    ],
+    ids=["python", "java", "javascript", "nested-decisions"],
+)
+def test_deeply_nested_expression_is_counted(
+    tmp_path: Path, file_name: str, language: str, source: str, complexity: int
+) -> None:
+    """A syntax tree deeper than the recursion limit is still counted."""
+    file_path = tmp_path / file_name
+    file_path.write_text(source, encoding="utf-8")
+
+    (result,) = analyze_file(file_path, language)
+
+    assert result.complexity == complexity
 
 
 def test_simple_function_complexity_one(tmp_path):

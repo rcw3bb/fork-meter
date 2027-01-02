@@ -9,6 +9,18 @@ from dataclasses import dataclass
 
 
 @dataclass
+class BaselineOutcome:
+    """The effect of applying a baseline to a run.
+
+    :param file: Baseline path as the user gave it.
+    :param suppressed: Number of findings covered by the baseline.
+    """
+
+    file: str
+    suppressed: int
+
+
+@dataclass
 class ComplexityResult:  # pylint: disable=too-many-instance-attributes
     """Cyclomatic complexity measurement for a single named code block.
 
