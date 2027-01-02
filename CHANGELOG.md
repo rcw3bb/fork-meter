@@ -30,7 +30,8 @@
 - A function whose name cannot be read from broken source is now treated as anonymous and not
   reported.
 - A very long expression, such as thousands of concatenated strings, no longer crashes the run.
-- The summary shows written paths as they are, even when they contain square brackets.
+- The summary shows written paths as they are, even when they contain square brackets, and no longer
+  breaks long paths across lines.
 
 ## 1.2.1 - 2026-12-31
 

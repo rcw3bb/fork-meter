@@ -493,8 +493,8 @@ def test_baseline_written_from_broken_source_loads(
 def test_summary_shows_bracketed_names_literally(
     project: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A name that looks like Rich markup is printed as it is."""
-    monkeypatch.setenv("COLUMNS", "1000")
+    """A path is printed as it is, on one line, however narrow the console."""
+    monkeypatch.setenv("COLUMNS", "20")
 
     result = CliRunner().invoke(main, ["src", "--output", "[bold]", "--max", "100"])
 

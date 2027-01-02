@@ -70,7 +70,10 @@ def _print_elapsed(console: Console, elapsed: float, written: list[Path]) -> Non
         f"[bold cyan]fork-meter[/bold cyan] done in [bold]{elapsed:.2f}s[/bold]"
     )
     for path in written:
-        console.print(f"  [green]\u2713[/green] {escape(str(path))}", emoji=False)
+        # soft_wrap keeps each path whole, so it can be copied from a log.
+        console.print(
+            f"  [green]\u2713[/green] {escape(str(path))}", emoji=False, soft_wrap=True
+        )
 
 
 def _load_ignore_file(config: Config) -> IgnoreFile | None:
